@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-iso3166-atg
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.atgmarketentrycompliance.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-iso3166-atg")
+  (:iri-base "https://itonami.cloud/ns/atg-market-entry-compliance#")
+
+  (class :atg-market-entry-compliance/ProcurementRegistration
+    (:extends [:kotoba/Resource])
+    (:implements [:atg-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :atg-market-entry-compliance/entityId)
+    (:required [:atg-market-entry-compliance/entityId :atg-market-entry-compliance/operatorCode :atg-market-entry-compliance/registrationDate :atg-market-entry-compliance/status :atg-market-entry-compliance/procurementUnitRef])
+    (:invariant "A MarketEntryGovernor must only issue directives that are consistent with the Procurement Administration Act 2011 and cannot override mandat")
+    (:meaning "governor"))
+
+  (class :atg-market-entry-compliance/BusinessTaxRegistration
+    (:extends [:kotoba/Resource])
+    (:implements [:atg-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :atg-market-entry-compliance/entityId)
+    (:required [:atg-market-entry-compliance/entityId :atg-market-entry-compliance/operatorCode :atg-market-entry-compliance/taxIdNumber :atg-market-entry-compliance/registrationDate :atg-market-entry-compliance/isActive])
+    (:invariant "A PhaseTransition may only advance from one MarketEntryPhase to the next when all blocking phases are completedAt non-null.")
+    (:meaning "workflow"))
+
+  (class :atg-market-entry-compliance/RegulatoryComplianceRule
+    (:extends [:kotoba/Resource])
+    (:implements [:atg-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :atg-market-entry-compliance/entityId)
+    (:required [:atg-market-entry-compliance/entityId :atg-market-entry-compliance/statuteReference :atg-market-entry-compliance/ruleCategory :atg-market-entry-compliance/severity :atg-market-entry-compliance/lastReviewed])
+    (:invariant "A ComplianceRuleSet must contain at least one rule in the procurement category and at least one rule in the tax category before it can be ap")
+    (:meaning "constraint"))
+
+  (class :atg-market-entry-compliance/MarketEntryPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:atg-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :atg-market-entry-compliance/entityId)
+    (:required [:atg-market-entry-compliance/entityId :atg-market-entry-compliance/operatorCode :atg-market-entry-compliance/phaseName :atg-market-entry-compliance/startedAt :atg-market-entry-compliance/completedAt :atg-market-entry-compliance/isBlocking])
+    (:invariant "An OperatorIdentity must match the cloud-itonami blueprint fork naming convention (cloud-itonami-{type}-{code}) and be unique across all reg")
+    (:meaning "identity"))
+
+  (class :atg-market-entry-compliance/ComplianceGovernorDirective
+    (:extends [:kotoba/Resource])
+    (:implements [:atg-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :atg-market-entry-compliance/entityId)
+    (:required [:atg-market-entry-compliance/entityId :atg-market-entry-compliance/operatorCode :atg-market-entry-compliance/directiveType :atg-market-entry-compliance/issuedAt :atg-market-entry-compliance/isEnforced])
+    (:invariant "A CultureFactValidator must reject any CultureFactRecord whose sourceConfidence is below 0.7 unless it is corroborated by a second independe")
+    (:meaning "validation"))
+
+  (class :atg-market-entry-compliance/CultureFactRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:atg-market-entry-compliance/DomainGovernedArtifact])
+    (:primary-key :atg-market-entry-compliance/entityId)
+    (:required [:atg-market-entry-compliance/entityId :atg-market-entry-compliance/factCategory :atg-market-entry-compliance/factText :atg-market-entry-compliance/sourceConfidence :atg-market-entry-compliance/recordedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A cultural or contextual fact about Antigua and Barbuda as maintained in src/culture/facts.kotoba and data/culture-tx.edn."))
+
+  (relation :atg-market-entry-compliance/operatorProcurementRegistrations
+    (:from :atg-market-entry-compliance/ProcurementRegistration)
+    (:to :atg-market-entry-compliance/MarketEntryPhase)
+    (:foreign-key :atg-market-entry-compliance/entityId))
+
+  (relation :atg-market-entry-compliance/phaseComplianceRules
+    (:from :atg-market-entry-compliance/MarketEntryPhase)
+    (:to :atg-market-entry-compliance/RegulatoryComplianceRule)
+    (:foreign-key :atg-market-entry-compliance/entityId))
+
+  (relation :atg-market-entry-compliance/governorDirectivesForOperator
+    (:from :atg-market-entry-compliance/ComplianceGovernorDirective)
+    (:to :atg-market-entry-compliance/BusinessTaxRegistration)
+    (:foreign-key :atg-market-entry-compliance/entityId))
+
+  (relation :atg-market-entry-compliance/cultureFactsInformRules
+    (:from :atg-market-entry-compliance/CultureFactRecord)
+    (:to :atg-market-entry-compliance/RegulatoryComplianceRule)
+    (:foreign-key :atg-market-entry-compliance/entityId))
+
+  (relation :atg-market-entry-compliance/procurementRegistrationTaxLinks
+    (:from :atg-market-entry-compliance/ProcurementRegistration)
+    (:to :atg-market-entry-compliance/BusinessTaxRegistration)
+    (:foreign-key :atg-market-entry-compliance/entityId))
+
+  (action :atg-market-entry-compliance/file-procurement-registration
+    (:target :atg-market-entry-compliance/ProcurementRegistration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Creates or updates a procurement registration record with the Procurement Board for the given operator."))
+
+  (action :atg-market-entry-compliance/advance-market-entry-phase
+    (:target :atg-market-entry-compliance/MarketEntryPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks the current phase as completed and initiates the next phase in the market-entry workflow."))
+
+  (action :atg-market-entry-compliance/issue-governor-directive
+    (:target :atg-market-entry-compliance/ComplianceGovernorDirective)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Issues a new directive from the Market-Entry Compliance Governor to constrain or guide operator behavior."))
+
+  (action :atg-market-entry-compliance/review-compliance-rule
+    (:target :atg-market-entry-compliance/RegulatoryComplianceRule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Updates the lastReviewed timestamp and optionally adjusts severity after statutory review."))
+
+  (action :atg-market-entry-compliance/record-culture-fact
+    (:target :atg-market-entry-compliance/CultureFactRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends a new cultural or contextual fact about Antigua and Barbuda to the knowledge base."))
+
+  (action :atg-market-entry-compliance/activate-tax-registration
+    (:target :atg-market-entry-compliance/BusinessTaxRegistration)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Sets isActive to true for a business/tax registration once all prerequisites are met."))
+
+)
