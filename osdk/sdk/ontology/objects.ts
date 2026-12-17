@@ -1,6 +1,6 @@
-export { BusinessTaxRegistration } from './objects/BusinessTaxRegistration.js';
-export { ComplianceGovernorDirective } from './objects/ComplianceGovernorDirective.js';
-export { CultureFactRecord } from './objects/CultureFactRecord.js';
-export { MarketEntryPhase } from './objects/MarketEntryPhase.js';
-export { ProcurementRegistration } from './objects/ProcurementRegistration.js';
-export { RegulatoryComplianceRule } from './objects/RegulatoryComplianceRule.js';
+export { RepositoryAnchor } from './objects/RepositoryAnchor.js';
+export { Iso3166AtgConceptNode } from './objects/Iso3166AtgConceptNode.js';
+export { Iso3166AtgCrosswalkEdge } from './objects/Iso3166AtgCrosswalkEdge.js';
+export { Iso3166AtgReceipt } from './objects/Iso3166AtgReceipt.js';
+export { Iso3166AtgSchemeEntry } from './objects/Iso3166AtgSchemeEntry.js';
+export { BunruiTaikeiScheme } from './objects/BunruiTaikeiScheme.js';
